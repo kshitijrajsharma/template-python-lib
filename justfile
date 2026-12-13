@@ -9,7 +9,7 @@ setup:
     uv sync --all-groups
     uv run pre-commit install --install-hooks --hook-type pre-commit --hook-type commit-msg
 
-# Run all pre-commit hooks (ruff, ty, uv lock, betterleaks, osv-scanner, file hygiene)
+# Run all pre-commit hooks (ruff, ty, uv lock, betterleaks, osv-scanner, hadolint, file hygiene)
 lint:
     uv run pre-commit run --all-files
 

@@ -1,6 +1,6 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1
 
-FROM python:3.13-slim-bookworm AS builder
+FROM python:3.15-slim-trixie AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /uvx /bin/
 
@@ -19,18 +19,22 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable --no-dev
 
-FROM python:3.13-slim-bookworm AS runtime
+FROM python:3.15-slim-trixie AS runtime
 
 WORKDIR /app
 
-COPY --from=builder /app/.venv /app/.venv
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && /usr/local/bin/python -m pip uninstall -y pip \
+    && useradd --create-home --uid 1000 app
+
+COPY --from=builder --chown=1000:1000 /app/.venv /app/.venv
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN useradd --create-home --uid 1000 app && chown -R app:app /app
-USER app
+USER 1000
 
 # Placeholder smoke command. Replace with your real CLI or server entrypoint.
 CMD ["python", "-c", "from mylib import greet; print(greet('docker'))"]

@@ -11,7 +11,7 @@
 | Linter + formatter   | [ruff](https://github.com/astral-sh/ruff)                          |
 | Type checker         | [ty](https://github.com/astral-sh/ty)                              |
 | Tests                | [pytest](https://docs.pytest.org/) + pytest-cov                    |
-| Git hooks            | [pre-commit](https://pre-commit.com/) (ruff, ty, uv-lock, betterleaks, osv-scanner, hygiene) |
+| Git hooks            | [pre-commit](https://pre-commit.com/) (ruff, ty, uv-lock, betterleaks, osv-scanner, hadolint, hygiene) |
 | Conventional commits | [commitizen](https://commitizen-tools.github.io/)                  |
 | Task runner          | [just](https://github.com/casey/just)                              |
 | Docs                 | [zensical](https://zensical.org/) + mkdocstrings (auto API)        |
@@ -39,7 +39,7 @@ just test
 ## Recipes (`just --list`)
 
 - `just setup`: sync deps and install pre-commit hooks
-- `just lint`: run all pre-commit hooks (ruff fix, ruff format, ty, uv-lock, betterleaks, osv-scanner, file hygiene)
+- `just lint`: run all pre-commit hooks (ruff fix, ruff format, ty, uv-lock, betterleaks, osv-scanner, hadolint, file hygiene); hadolint needs Docker
 - `just test`: pytest with coverage
 - `just build`: produce sdist and wheel in `dist/`
 
@@ -101,11 +101,11 @@ The `Docs` workflow auto-deploys to GitHub Pages on push to `main`. Enable Pages
 
 ## Container image
 
-The `Docker` workflow builds a multi-stage image (`python:slim` with the uv binary for build, `python:slim` for runtime, non-root user) and pushes it to GitHub Container Registry on every push to `main`, every `v*` tag, and any manual run.
+The `Docker` workflow builds a multi-stage image (`python:slim` with the uv binary for build, `python:slim` for runtime with Debian updates applied and pip removed, non-root user), scans it with Trivy, and fails on fixable HIGH or CRITICAL vulnerabilities and pushes it to GitHub Container Registry on every push to `main`, every `v*` tag, and any manual run.
 
 - Image: `ghcr.io/<owner>/<repo>`
 - Tags emitted by `metadata-action`: branch name, semver decomposition (`1.2.3`, `1.2`, `1`), short sha, `latest` on default branch
-- Cache: BuildKit GHA layer cache (`type=gha,mode=max`) plus a uv cache mount inside the Dockerfile
+- Cache: BuildKit GHA layer cache (`type=gha,mode=max`) plus a uv cache mount inside the Dockerfile; the runtime stage always rebuilds, so Debian updates are current
 - Each push is signed with a build-provenance attestation viewable in the repo's Attestations tab
 - PRs build the Dockerfile but **do not** push (verifies the image still builds without registry side-effects)
 
@@ -123,10 +123,10 @@ docker run --rm mylib
 
 | Workflow      | Triggers                              | What it does                                                          |
 | ------------- | ------------------------------------- | --------------------------------------------------------------------- |
-| `ci.yml`      | push to `main`, PRs to `main`         | `pytest` matrix on Python 3.11/3.12/3.13/3.14 + `pre-commit` hooks + betterleaks scan of git history |
+| `ci.yml`      | push to `main`, PRs to `main`         | `pytest` matrix on Python 3.11/3.12/3.13/3.14/3.15 + `pre-commit` hooks (betterleaks and osv-scanner run as their own jobs) + betterleaks scan of git history |
 | `docs.yml`    | push to `main`, manual                | `zensical build` and deploy to GitHub Pages                           |
 | `release.yml` | tag push `v*`                         | `uv build` and `uv publish` to PyPI via `PYPI_API_TOKEN`              |
-| `docker.yml`  | push to `main`, tags, PRs, manual     | Build image; push and attest on non-PR events                         |
+| `docker.yml`  | push to `main`, tags, PRs, manual     | Build and Trivy-scan the image; push and attest on non-PR events      |
 | `osv-scanner.yml` | push to `main`, PRs to `main`, weekly | OSV-Scanner dependency scan, results in the Security tab        |
 
 ## License
