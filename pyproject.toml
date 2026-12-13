@@ -1,5 +1,5 @@
 [build-system]
-requires = ["uv_build>=0.11.8,<0.12"]
+requires = ["uv_build>=0.13.15,<0.14"]
 build-backend = "uv_build"
 
 [project]
@@ -85,14 +85,14 @@ changelog_incremental = true
 
 [dependency-groups]
 dev = [
-    "commitizen>=4.13.10",
-    "pre-commit>=4.6.0",
-    "pytest>=9.0.3",
+    "commitizen>=4.20.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.15.12",
-    "ty>=0.0.34",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 docs = [
-    "mkdocstrings-python>=2.0.3",
-    "zensical>=0.0.39",
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.6",
 ]
